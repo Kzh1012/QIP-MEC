@@ -314,6 +314,19 @@
   .choices.stack .choice { flex-basis: 100%; }
   .choices.fit .choice { flex: 1 1 6.5rem; }
 
+  .discuss {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .discuss .choice {
+    flex: none;
+    align-items: flex-start;
+  }
+
+  .discuss .choice input { margin-top: 3px; }
+
   input[type="number"],
   input[type="text"],
   select,
@@ -404,6 +417,8 @@
     color: var(--muted);
     white-space: nowrap;
   }
+
+  #fs-enzyme > legend .legend-note { white-space: normal; }
 
   .new-group .badge { margin: 1px 0 0; flex: 0 0 auto; }
 
@@ -661,7 +676,7 @@
 
 <header class="masthead">
   <h1>UKMEC 2025 pill check</h1>
-  <p>Combined hormonal contraception (pill, patch, or ring). Checklist v1.2.</p>
+  <p>Combined hormonal contraception (pill, patch, or ring). Checklist v1.3.</p>
 </header>
 
 <a class="flag-jump" id="flag-jump" href="#flags">Items to check: none flagged</a>
@@ -998,14 +1013,14 @@
           </fieldset>
 
           <fieldset class="paintable check-row" id="fs-enzyme">
-            <legend>Enzyme-inducing drugs</legend>
+            <legend>New or interacting medicines? <span class="legend-note">(e.g. anti-epileptics incl. lamotrigine, rifampicin, HIV medicines, St John's wort)</span></legend>
             <div class="choices">
               <label class="choice"><input type="radio" name="enzyme" value="yes"> <span>Yes</span></label>
               <label class="choice"><input type="radio" name="enzyme" value="no"> <span>No</span></label>
             </div>
             <p id="callout-enzyme" class="callout" hidden></p>
             <div id="enzyme-drug-wrap" class="follow-up" hidden>
-              <label for="enzyme-drug">Drug name</label>
+              <label for="enzyme-drug">Medicine name</label>
               <input id="enzyme-drug" name="enzymeDrug" type="text" autocomplete="off" maxlength="80">
             </div>
           </fieldset>
@@ -1067,8 +1082,24 @@
           </fieldset>
         </section>
 
+        <section class="card" id="also-discussed">
+          <h2>10. Also discussed</h2>
+          <p class="hint">Optional. Only ticked items are added to the note.</p>
+          <div class="discuss">
+            <label class="choice"><input type="checkbox" name="discuss" value="side"> <span>Side effects / bleeding pattern reviewed</span></label>
+            <label class="choice"><input type="checkbox" name="discuss" value="pills"> <span>Adherence and missed pill rules discussed</span></label>
+            <label class="choice"><input type="checkbox" name="discuss" value="happy"> <span>Happy to continue (or alternatives e.g. LARC offered)</span></label>
+            <label class="choice"><input type="checkbox" name="discuss" value="sti"> <span>STI risk / condoms discussed</span></label>
+            <label class="choice"><input type="checkbox" name="discuss" value="smear"> <span>Cervical screening up to date</span></label>
+            <label class="choice"><input type="checkbox" name="discuss" value="preg"> <span>Pregnancy plans discussed (folic acid if planning)</span></label>
+            <label class="choice"><input type="checkbox" name="discuss" value="vte"> <span>VTE/stroke warning symptoms advised (calf pain or swelling, chest pain or breathlessness, sudden severe headache, weakness or numbness, speech or vision change)</span></label>
+            <label class="choice"><input type="checkbox" name="discuss" value="dv"> <span>Vomiting/diarrhoea and interacting medicines advice given</span></label>
+            <label class="choice"><input type="checkbox" name="discuss" value="supply"> <span>Supply length and next review date agreed</span></label>
+          </div>
+        </section>
+
         <section class="card">
-          <h2>10. Plan</h2>
+          <h2>11. Plan</h2>
           <label for="plan-choice">Plan</label>
           <select id="plan-choice" name="planChoice">
             <option value="">Choose a plan</option>
@@ -1115,7 +1146,7 @@
 </div>
 
 <footer class="site-footer">
-  <p>Checklist v1.2</p>
+  <p>Checklist v1.3</p>
   <p>Last reviewed: 3 November 2026</p>
 </footer>
 
@@ -1129,7 +1160,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "v1.2";
+  var VERSION = "v1.3";
   var CHECK_PHRASE = "Relevant to UKMEC 2025 - check CoSRH table.";
   var CUMULATIVE = "Multiple risk factors present - UKMEC 2025 advises clinical judgement on cumulative risk";
 
@@ -1146,10 +1177,22 @@
     { name: "sle", label: "SLE", short: "SLE", level: "amber" },
     { name: "valve", label: "Complicated valvular heart disease", short: "Complicated valvular heart disease", level: "red" },
     { name: "pp", label: "Postpartum <6 weeks", short: "Postpartum <6 weeks", level: "amber" },
-    { name: "enzyme", label: "Enzyme-inducing drugs", short: "Enzyme-inducing drugs", level: "amber" },
+    { name: "enzyme", label: "Interacting medicines", short: "interacting medicines", level: "amber" },
     { name: "ckd", label: "Chronic kidney disease (new in UKMEC 2025)", short: "CKD", level: "red" },
     { name: "sct", label: "Sickle cell trait (new in UKMEC 2025)", short: "Sickle cell trait", level: "amber" },
     { name: "ms", label: "Multiple sclerosis (new in UKMEC 2025)", short: "MS", level: "amber" }
+  ];
+
+  var DISCUSS = [
+    { value: "side", short: "side effects" },
+    { value: "pills", short: "missed pills" },
+    { value: "happy", short: "happy to continue/alternatives offered" },
+    { value: "sti", short: "STI/condoms" },
+    { value: "smear", short: "smear up to date" },
+    { value: "preg", short: "pregnancy plans" },
+    { value: "vte", short: "VTE/stroke symptoms" },
+    { value: "dv", short: "D&V/interactions advice" },
+    { value: "supply", short: "supply and review agreed" }
   ];
 
   var lastSig = null;
@@ -1308,8 +1351,20 @@
         return allowed.indexOf(value) === -1 ? "" : value;
       })(),
       planText: textValue("plan-text"),
-      tablesChecked: $("tables-checked").checked
+      tablesChecked: $("tables-checked").checked,
+      discussed: discussedShorts()
     };
+  }
+
+  function discussedShorts() {
+    var picked = {};
+    var boxes = document.querySelectorAll('input[name="discuss"]:checked');
+    for (var i = 0; i < boxes.length; i++) picked[boxes[i].value] = true;
+    var shorts = [];
+    DISCUSS.forEach(function (item) {
+      if (picked[item.value]) shorts.push(item.short);
+    });
+    return shorts;
   }
 
   function smokingAssessment(state) {
@@ -1434,8 +1489,8 @@
       setLevel(flag, "blue");
       flag.ukmec = false;
       flag.tag = "";
-      flag.text = "Reduces CHC effectiveness - see CoSRH drug interactions guidance / BNF";
-      flag.noteText = state.enzymeDrug ? "Enzyme-inducing drugs, " + state.enzymeDrug : "Enzyme-inducing drugs";
+      flag.text = "Check CoSRH drug interactions guidance / BNF";
+      flag.noteText = state.enzymeDrug ? "Interacting medicines: " + state.enzymeDrug : "Interacting medicines";
       flag.showOnRow = true;
     }
     return flag;
@@ -1597,7 +1652,7 @@
     if (state.answers.pp === "yes" && state.ppVte !== "yes" && state.ppVte !== "no") {
       missing.push("other VTE risk factors");
     }
-    if (state.answers.enzyme === "yes" && !state.enzymeDrug) missing.push("enzyme-inducing drug");
+    if (state.answers.enzyme === "yes" && !state.enzymeDrug) missing.push("interacting medicine");
     if (!state.planChoice) missing.push("plan");
     if (state.planChoice === "Other" && !state.planText) missing.push("plan detail");
     return missing;
@@ -1705,6 +1760,7 @@
     }
     var flagText = flagsBlock(flags, missing, state.tablesChecked);
     if (flagText) lines.push(flagText);
+    if (state.discussed.length) lines.push("Also discussed: " + state.discussed.join(", "));
     lines.push(planLine(state));
     return lines.join("\n");
   }
